@@ -16,19 +16,27 @@ export class Cry {
     this.stop();
     this.key = key;
     this.hasFile = null;
-    const url = `sounds/${key}.mp3`;
-    this.audio = new Audio(url);
+    this.audio = new Audio();
     this.audio.preload = 'auto';
-    this.audio.addEventListener('error', () => { this.hasFile = false; }, { once: true });
     this.audio.addEventListener('ended', () => this.#next(900));
-    // Les téléphones ne préchargent pas toujours : on demande au serveur si le fichier existe.
-    fetch(url, { method: 'HEAD', cache: 'no-store' })
-      .then((r) => {
-        if (this.key !== key) return;
-        const type = r.headers.get('content-type') || '';
-        this.hasFile = r.ok && !type.includes('html');
-      })
-      .catch(() => { if (this.key === key && this.hasFile === null) this.hasFile = false; });
+    // On cherche le fichier (mp3 ou m4a, le format des mémos vocaux) avant le tap,
+    // car les téléphones ne préchargent pas toujours.
+    const exists = (url) => fetch(url, { method: 'HEAD', cache: 'no-store' })
+      .then((r) => r.ok && !(r.headers.get('content-type') || '').includes('html'))
+      .catch(() => false);
+    (async () => {
+      for (const ext of ['mp3', 'm4a']) {
+        const url = `sounds/${key}.${ext}`;
+        if (await exists(url)) {
+          if (this.key !== key) return;
+          this.audio.src = url;
+          this.audio.load();
+          this.hasFile = true;
+          return;
+        }
+      }
+      if (this.key === key) this.hasFile = false;
+    })();
   }
 
   toggle() { this.playing ? this.stop() : this.start(); }
