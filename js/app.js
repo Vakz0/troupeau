@@ -1,6 +1,7 @@
 import { api, identity, DEMO, errorText, shrink } from './api.js';
 import { Cry } from './sound.js';
 import { decorate, prepareFilter } from './filtre.js';
+import { animal } from './animals.js';
 import { stitch, bow, bowPattern, snow, confetti, buzz } from './deco.js';
 
 const app = document.getElementById('app');
@@ -247,15 +248,15 @@ const binders = {
 function showResult(r) {
   if (r.result === 'same') {
     buzz(r.complete ? [60, 40, 160] : [40]);
-    stamp('same', 'Même troupeau ♡', `${esc(r.name)} est des vôtres !`);
+    stamp('same', 'Bravo !', 'Tu viens de trouver ton troupeau.');
     if (r.complete) confetti();
   } else if (r.result === 'different') {
     buzz([120]);
-    stamp('nope', 'Pas ton troupeau', `${esc(r.name)} n'est pas de ta bande… continue d'écouter !`);
+    stamp('nope', 'Espèce de singe, là !', `${esc(r.name)} n'est pas de ton troupeau.`);
   } else if (r.result === 'self') {
-    stamp('oops', 'C\'est toi ça', 'Tu viens de taper ton propre code.');
+    stamp('oops', 'Gros neuil !', 'Tu viens de taper ton propre code.');
   } else if (r.result === 'unknown') {
-    stamp('oops', 'Code inconnu', 'Vérifie les 4 caractères ✿');
+    stamp('oops', 'Mais tu sais pas écrire ou quoi ?', '');
   } else {
     poll();
   }
@@ -265,7 +266,7 @@ function stamp(kind, title, sub) {
   document.querySelector('.stamp-layer')?.remove();
   const layer = document.createElement('div');
   layer.className = `stamp-layer ${kind}`;
-  layer.innerHTML = `<div class="stamp" role="status"><strong>${title}</strong><span>${sub}</span></div>`;
+  layer.innerHTML = `<div class="stamp" role="status"><strong>${title}</strong>${sub ? `<span>${sub}</span>` : ''}</div>`;
   layer.onclick = () => layer.remove();
   document.body.appendChild(layer);
   setTimeout(() => layer.classList.add('out'), 2300);
@@ -280,7 +281,7 @@ function bindSelfie() {
     if (!f) return;
     up.textContent = 'On ajoute les nœuds et le cadre…';
     try {
-      try { blob = (await decorate(f)).blob; } catch { blob = await shrink(f, 1280, 0.74); }
+      try { blob = (await decorate(f, { subtitle: animal(state.me.group.animal).slogan })).blob; } catch { blob = await shrink(f, 1280, 0.74); }
       preview.src = URL.createObjectURL(blob);
       preview.hidden = false;
       $('#shot').classList.add('has');

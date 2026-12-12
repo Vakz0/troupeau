@@ -80,41 +80,55 @@ async function findFaces(photo) {
 
 // ---------- Nœud ----------
 
-// Nœud satiné rose, dessiné centré sur le nœud central, largeur ≈ w.
+// Nœud de satin rose pâle (comme le filtre « coquette »), centré sur le nœud, largeur ≈ w.
 function drawBow(ctx, x, y, w, angle) {
   const s = w / 100;
   ctx.save();
   ctx.translate(x, y); ctx.rotate(angle); ctx.scale(s, s);
   ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-  ctx.shadowColor = 'rgba(91,44,39,.28)'; ctx.shadowBlur = 6; ctx.shadowOffsetY = 3;
 
-  const satin = (x0, x1) => {
-    const g = ctx.createLinearGradient(x0, -30, x1, 20);
-    g.addColorStop(0, '#FBD3DD'); g.addColorStop(0.45, '#F2A5B8'); g.addColorStop(1, '#D9768F');
+  // satin : plus foncé près du nœud, très clair aux extrémités
+  const satin = (fx, fy, r) => {
+    const g = ctx.createRadialGradient(0, 0, 2, fx, fy, r);
+    g.addColorStop(0, '#F0B6C1'); g.addColorStop(0.35, '#F9D6DC'); g.addColorStop(0.8, '#FDEAED'); g.addColorStop(1, '#FCE2E7');
     return g;
   };
-  const shape = (d, fill) => { const p = new Path2D(d); ctx.fillStyle = fill; ctx.fill(p); ctx.strokeStyle = '#B9576C'; ctx.lineWidth = 2.4; ctx.stroke(p); };
+  const part = (d, fill) => {
+    const p = new Path2D(d);
+    ctx.fillStyle = fill; ctx.fill(p);
+    ctx.strokeStyle = 'rgba(226,160,175,.35)'; ctx.lineWidth = 0.8; ctx.stroke(p);
+  };
+  const tint = (d, color) => { ctx.fillStyle = color; ctx.fill(new Path2D(d)); };
 
-  // rubans qui pendent (encoche en V au bout)
-  shape('M-5 4 C-12 20 -20 38 -30 56 L-21 54 L-17 63 C-8 44 -1 24 3 6 Z', satin(-30, 0));
-  shape('M5 4 C12 20 20 38 31 55 L22 54 L19 63 C9 44 1 24 -3 6 Z', satin(30, 0));
+  ctx.shadowColor = 'rgba(70,35,35,.25)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+  // rubans
+  part('M-4 4 C-10 16 -18 30 -29 43 C-25 47 -20 50 -16 53 C-10 39 -4 23 1 6 Z', satin(-20, 40, 55));
+  part('M2 5 C6 20 10 36 13 56 C17 53 21 51 25 49 C20 33 14 17 6 3 Z', satin(18, 45, 55));
+  // boucles : la gauche monte, la droite s'étire
+  part('M-5 -4 C-14 -17 -29 -31 -42 -31 C-51 -29 -53 -12 -48 2 C-40 11 -18 8 -5 3 Z', satin(-40, -18, 52));
+  part('M5 -4 C18 -13 36 -15 50 -11 C57 -6 57 8 50 14 C36 17 18 10 5 3 Z', satin(48, 2, 52));
   ctx.shadowColor = 'transparent';
-  // boucles
-  shape('M0 0 C-8 -26 -50 -34 -50 -8 C-50 14 -16 14 0 0 Z', satin(-50, 0));
-  shape('M0 0 C8 -26 50 -34 50 -8 C50 14 16 14 0 0 Z', satin(50, 0));
-  // plis et reflets
-  ctx.strokeStyle = 'rgba(185,87,108,.55)'; ctx.lineWidth = 1.8;
-  ctx.stroke(new Path2D('M-8 -2 C-20 -6 -32 -8 -42 -6 M8 -2 C20 -6 32 -8 42 -6'));
-  ctx.strokeStyle = 'rgba(255,255,255,.75)'; ctx.lineWidth = 3;
-  ctx.stroke(new Path2D('M-38 -18 C-32 -24 -24 -24 -18 -20 M38 -18 C32 -24 24 -24 18 -20'));
-  // nœud central
-  ctx.beginPath(); ctx.ellipse(0, 0, 9, 10.5, 0, 0, Math.PI * 2);
-  ctx.fillStyle = '#E58FA5'; ctx.fill(); ctx.strokeStyle = '#B9576C'; ctx.lineWidth = 2.4; ctx.stroke();
-  ctx.beginPath(); ctx.ellipse(-2.5, -3.5, 3, 2.2, -0.5, 0, Math.PI * 2); ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.fill();
+
+  // creux du satin (ombres douces)
+  tint('M-5 -1 C-17 -9 -29 -17 -38 -21 C-29 -9 -18 -2 -5 2 Z', 'rgba(222,140,158,.32)');
+  tint('M-5 2 C-18 5 -32 6 -45 2 C-36 9 -20 9 -5 4 Z', 'rgba(222,140,158,.22)');
+  tint('M5 -1 C18 -6 33 -7 47 -4 C34 0 18 1 5 2 Z', 'rgba(222,140,158,.3)');
+  tint('M5 2 C18 7 34 11 48 10 C36 14 18 10 5 4 Z', 'rgba(222,140,158,.2)');
+  tint('M-2 6 C-8 18 -15 31 -22 44 C-18 33 -11 20 -4 6 Z', 'rgba(222,140,158,.3)');
+  tint('M4 6 C8 20 11 35 16 52 C14 36 11 21 6 6 Z', 'rgba(222,140,158,.28)');
+  // reflets
+  tint('M-40 -27 C-34 -27 -25 -21 -18 -14 C-26 -19 -34 -22 -44 -22 C-44 -25 -43 -27 -40 -27 Z', 'rgba(255,255,255,.7)');
+  tint('M22 -11 C32 -12 42 -11 50 -8 C42 -7 32 -7 22 -8 Z', 'rgba(255,255,255,.75)');
+  tint('M-24 38 C-20 31 -14 22 -10 14 C-12 23 -16 31 -20 40 Z', 'rgba(255,255,255,.5)');
+  // nœud central, petit et pincé
+  const k = new Path2D('M-6 -6 C-2 -8 3 -8 6 -5 C8 -1 8 3 6 6 C2 8 -3 8 -6 6 C-7 2 -7 -2 -6 -6 Z');
+  const kg = ctx.createLinearGradient(-6, -8, 6, 8); kg.addColorStop(0, '#F7CDD5'); kg.addColorStop(1, '#E7A3B1');
+  ctx.fillStyle = kg; ctx.fill(k);
+  tint('M-4 -5 C-1 -6 2 -6 4 -4 C2 -3 -1 -3 -4 -5 Z', 'rgba(255,255,255,.6)');
   ctx.restore();
 }
 
-// Nœud sur le haut de la tête, un peu sur le côté, penché comme la tête.
+// Nœud à la racine des cheveux, au-dessus d'un sourcil (comme le filtre Snap).
 function bowOnHead(ctx, f, ox, oy) {
   let { eyeR: a, eyeL: b } = f;
   if (b.x < a.x) [a, b] = [b, a];
@@ -122,10 +136,10 @@ function bowOnHead(ctx, f, ox, oy) {
   const up = { x: Math.sin(roll), y: -Math.cos(roll) };
   const side = { x: Math.cos(roll), y: Math.sin(roll) };
   const eyeDist = Math.hypot(b.x - a.x, b.y - a.y) || f.w * 0.4;
-  const size = Math.max(f.w * 0.66, eyeDist * 1.6);
+  const size = eyeDist * 1.0;
   const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-  const lift = f.h * 0.66, shift = f.w * 0.32;
-  drawBow(ctx, ox + mx + up.x * lift + side.x * shift, oy + my + up.y * lift + side.y * shift, size, roll + 0.32);
+  const lift = eyeDist * 0.84, shift = eyeDist * 0.6;
+  drawBow(ctx, ox + mx + up.x * lift + side.x * shift, oy + my + up.y * lift + side.y * shift, size, roll - 0.06);
 }
 
 // ---------- Cadre ----------
@@ -180,7 +194,7 @@ function garland(ctx, x0, x1, y, sag, thick) {
   }
 }
 
-async function frame(photo, faces) {
+async function frame(photo, faces, subtitle) {
   const pw = photo.width, ph = photo.height;
   const B = Math.round(Math.min(pw, ph) * 0.085);
   const top = Math.round(B * 1.5), bottom = Math.round(B * 2.1);
@@ -225,10 +239,14 @@ async function frame(photo, faces) {
   ctx.fillStyle = COL.cream;
   ctx.font = `italic 700 ${Math.round(B * 0.82)}px Fraunces, Georgia, serif`;
   ctx.fillText('Baba & Fefe', W / 2, ty - B * 0.22);
-  ctx.font = `${Math.round(B * 0.42)}px "Gochi Hand", "Comic Sans MS", cursive`;
+  const line = subtitle || 'troupeau réuni · 14 décembre 2026';
+  let fs = Math.round(B * 0.5);
+  const setFont = () => { ctx.font = `${fs}px "Gochi Hand", "Comic Sans MS", cursive`; };
+  setFont();
+  while (fs > 10 && ctx.measureText(line).width > W - B * 2.6) { fs -= 1; setFont(); }
   ctx.fillStyle = '#F4CDD3';
-  ctx.fillText('troupeau réuni · 14 décembre 2026', W / 2, ty + B * 0.55);
-  const tw = ctx.measureText('troupeau réuni · 14 décembre 2026').width;
+  ctx.fillText(line, W / 2, ty + B * 0.55);
+  const tw = ctx.measureText(line).width;
   flake(ctx, W / 2 - tw / 2 - B * 0.45, ty + B * 0.55, B * 0.2);
   flake(ctx, W / 2 + tw / 2 + B * 0.45, ty + B * 0.55, B * 0.2);
   return c;
@@ -237,7 +255,7 @@ async function frame(photo, faces) {
 // ---------- Entrée ----------
 
 // Photo brute → JPEG décoré. faces = nombre de nœuds posés (pour le message).
-export async function decorate(blob, { max = 1280, quality = 0.86, wait = 12000 } = {}) {
+export async function decorate(blob, { max = 1280, quality = 0.86, wait = 12000, subtitle = '' } = {}) {
   const img = await loadImage(blob);
   const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
   const photo = document.createElement('canvas');
@@ -246,7 +264,7 @@ export async function decorate(blob, { max = 1280, quality = 0.86, wait = 12000 
 
   let faces = [];
   try { faces = await withTimeout(findFaces(photo), wait); } catch { /* pas de nœuds, juste le cadre */ }
-  const out = await frame(photo, faces);
+  const out = await frame(photo, faces, subtitle);
   const jpeg = await new Promise((res) => out.toBlob(res, 'image/jpeg', quality));
   return { blob: jpeg, faces: faces.length };
 }
