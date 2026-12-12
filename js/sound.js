@@ -4,25 +4,38 @@ import { animal } from './animals.js';
 //  1. sounds/<clé>.mp3 (vos imitations)
 //  2. voix de synthèse du téléphone qui lit l'onomatopée (son provisoire)
 //  3. petite mélodie synthétique propre à chaque animal
+//
+// Sur téléphone (iOS surtout), le son ne peut démarrer que PENDANT le tap.
+// On vérifie donc à l'avance si le mp3 existe, et au tap on « déverrouille »
+// tout de suite la voix et le Web Audio pour que les cris suivants passent.
 export class Cry {
-  constructor() { this.key = null; this.audio = null; this.hasFile = null; this.playing = false; this.timer = null; this.onchange = () => {}; }
+  constructor() { this.key = null; this.audio = null; this.hasFile = null; this.playing = false; this.timer = null; this.unlocked = false; this.onchange = () => {}; }
 
   load(key) {
     if (this.key === key) return;
     this.stop();
     this.key = key;
     this.hasFile = null;
-    this.audio = new Audio(`sounds/${key}.mp3`);
+    const url = `sounds/${key}.mp3`;
+    this.audio = new Audio(url);
     this.audio.preload = 'auto';
-    this.audio.addEventListener('canplaythrough', () => { this.hasFile = true; }, { once: true });
     this.audio.addEventListener('error', () => { this.hasFile = false; }, { once: true });
     this.audio.addEventListener('ended', () => this.#next(900));
+    // Les téléphones ne préchargent pas toujours : on demande au serveur si le fichier existe.
+    fetch(url, { method: 'HEAD', cache: 'no-store' })
+      .then((r) => {
+        if (this.key !== key) return;
+        const type = r.headers.get('content-type') || '';
+        this.hasFile = r.ok && !type.includes('html');
+      })
+      .catch(() => { if (this.key === key && this.hasFile === null) this.hasFile = false; });
   }
 
   toggle() { this.playing ? this.stop() : this.start(); }
 
   start() {
     if (!this.key) return;
+    this.#unlock();
     this.playing = true;
     this.onchange(true);
     this.#once();
@@ -31,9 +44,29 @@ export class Cry {
   stop() {
     this.playing = false;
     clearTimeout(this.timer);
-    if (this.audio) { this.audio.pause(); this.audio.currentTime = 0; }
+    if (this.audio) { this.audio.pause(); try { this.audio.currentTime = 0; } catch { /* pas encore chargé */ } }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     this.onchange(false);
+  }
+
+  // Appelé dans le tap : autorise la lecture différée (boucle, repli après échec du mp3).
+  #unlock() {
+    // iPhone : jouer même si le bouton silencieux est activé (iOS 17+).
+    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch { /* non supporté */ }
+    try {
+      this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state !== 'running') this.ctx.resume();
+      const b = this.ctx.createBuffer(1, 1, 22050);
+      const s = this.ctx.createBufferSource();
+      s.buffer = b; s.connect(this.ctx.destination); s.start(0);
+    } catch { /* pas de Web Audio */ }
+    if (!this.unlocked && 'speechSynthesis' in window && this.hasFile !== false) {
+      // La voix ne sera pas lancée directement dans ce tap : on la réveille avec un énoncé muet.
+      const u = new SpeechSynthesisUtterance(' ');
+      u.volume = 0;
+      speechSynthesis.speak(u);
+    }
+    this.unlocked = true;
   }
 
   #next(delay) { if (this.playing) this.timer = setTimeout(() => this.#once(), delay); }
@@ -41,7 +74,7 @@ export class Cry {
   #once() {
     if (!this.playing) return;
     if (this.hasFile !== false && this.audio) {
-      this.audio.currentTime = 0;
+      try { this.audio.currentTime = 0; } catch { /* pas encore chargé */ }
       this.audio.play().catch(() => { this.hasFile = false; this.#fallback(); });
       return;
     }
@@ -49,26 +82,34 @@ export class Cry {
   }
 
   #fallback() {
+    if (!this.playing) return;
     const a = animal(this.key);
     if ('speechSynthesis' in window) {
       const u = new SpeechSynthesisUtterance(a.cry);
       u.lang = 'fr-FR';
       u.pitch = Math.min(2, Math.max(0, a.pitch));
       u.rate = 0.95;
+      u.volume = 1;
       const fr = speechSynthesis.getVoices().find((v) => v.lang?.startsWith('fr'));
       if (fr) u.voice = fr;
-      u.onend = () => this.#next(1100);
-      u.onerror = () => { this.#beeps(); };
-      speechSynthesis.cancel();
+      let done = false;
+      u.onend = () => { if (!done) { done = true; this.#next(1100); } };
+      u.onerror = () => { if (!done) { done = true; this.#beeps(); } };
+      // Annuler juste avant de parler fait parfois sauter la phrase (Chrome Android) : seulement si besoin.
+      if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
       speechSynthesis.speak(u);
+      // Certains téléphones n'ont aucune voix et ne déclenchent ni onend ni onerror.
+      setTimeout(() => { if (!done && !speechSynthesis.speaking && !speechSynthesis.pending) { done = true; this.#beeps(); } }, 1500);
       return;
     }
     this.#beeps();
   }
 
   #beeps() {
+    if (!this.playing) return;
     try {
       this.ctx ||= new (window.AudioContext || window.webkitAudioContext)();
+      if (this.ctx.state !== 'running') this.ctx.resume();
       const seed = [...this.key].reduce((s, c) => s + c.charCodeAt(0), 0);
       const base = 220 + (seed % 12) * 40;
       const notes = [0, 1, 2, 3].map((i) => base * (1 + ((seed >> i) % 4) * 0.25));
