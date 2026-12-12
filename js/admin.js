@@ -79,7 +79,7 @@ function view(d) {
         ${d.groups.map((g) => {
           const a = animal(g.animal);
           return `<article class="group ${g.complete ? 'complete' : ''}">
-            <header><span class="emoji">${a.emoji}</span><div><h3>${esc(a.name)}</h3>
+            <header><div><h3>${esc(a.name)}</h3>
               <p>${g.complete ? `<b>réuni ♡</b>` : 'en recherche…'} · ${g.size} pers.</p></div></header>
             <ul class="members">${g.members.map((m) => {
               const p = d.players.find((x) => x.name === m && x.group_id === g.id);
@@ -96,14 +96,14 @@ function view(d) {
       <h2 class="section-title">Galerie des preuves</h2>
       <div class="gallery">${photos.map((g) => `
         <figure class="polaroid small"><button class="thumb" data-img="${esc(g.selfie_path)}"><img loading="lazy" src="${esc(api.selfieUrl(g.selfie_path))}" alt=""></button>
-        <figcaption>${animal(g.animal).emoji} ${esc(animal(g.animal).name)}<br><small>par ${esc(g.selfie_by)}</small></figcaption></figure>`).join('')}
+        <figcaption>${esc(animal(g.animal).name)}<br><small>par ${esc(g.selfie_by)}</small></figcaption></figure>`).join('')}
       </div>
     </section>` : ''}
 
     <section>
       <h2 class="section-title">Joueur·ses</h2>
       <ul class="chips">${d.players.map((p) => `
-        <li>${groupOf[p.group_id] ? animal(groupOf[p.group_id].animal).emoji + ' ' : ''}${esc(p.name)}
+        <li>${esc(p.name)}${groupOf[p.group_id] ? ` <small class="muted">· ${esc(animal(groupOf[p.group_id].animal).name)}</small>` : ''}
           <button class="x" data-kick="${p.id}" aria-label="Retirer ${esc(p.name)}">×</button></li>`).join('') || '<li class="muted">personne encore…</li>'}
       </ul>
     </section>`;

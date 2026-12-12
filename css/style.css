@@ -304,6 +304,8 @@ input:focus { border-color: var(--rose-2); box-shadow: 0 0 0 4px rgba(217, 140, 
 .shot { aspect-ratio: 4/5; background: var(--linen); display: grid; place-items: center; overflow: hidden; text-align: center; font: 400 20px/1.2 var(--hand); color: var(--ink-soft); }
 .shot img { width: 100%; height: 100%; object-fit: cover; }
 .shot.has span { display: none; }
+.shot.has { aspect-ratio: auto; display: block; }
+.shot.has img { height: auto; display: block; }
 .caption, .polaroid figcaption { text-align: center; font: 400 20px/1.2 var(--hand); color: var(--ink); margin: 8px 0 4px; }
 .badge-rank { text-align: center; margin: 0; font: 400 22px var(--hand); color: var(--rose); }
 
@@ -339,7 +341,6 @@ input:focus { border-color: var(--rose-2); box-shadow: 0 0 0 4px rgba(217, 140, 
 .group { position: relative; background: var(--cream); border-radius: 18px; padding: 14px; box-shadow: var(--shadow); border: 2px solid transparent; }
 .group.complete { border-color: var(--sage); background: #F7F7EE; }
 .group header { display: flex; gap: 10px; align-items: center; }
-.group .emoji { font-size: 38px; }
 .group h3 { margin: 0; font: 600 19px var(--serif); color: var(--brick); }
 .group header p { margin: 0; font-size: 14px; color: var(--ink-soft); }
 .members { list-style: none; padding: 0; margin: 10px 0; display: flex; flex-wrap: wrap; gap: 6px; }

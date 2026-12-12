@@ -1,5 +1,6 @@
 import { api, identity, DEMO, errorText, shrink } from './api.js';
 import { Cry } from './sound.js';
+import { decorate, prepareFilter } from './filtre.js';
 import { stitch, bow, bowPattern, snow, confetti, buzz } from './deco.js';
 
 const app = document.getElementById('app');
@@ -210,6 +211,7 @@ const binders = {
 
   game() {
     const g = state.me.group;
+    prepareFilter().catch(() => {}); // on charge la détection de visages en avance
     cry.load(g.animal);
     const play = $('#play'); const hoop = $('#hoop');
     cry.onchange = (on) => {
@@ -238,7 +240,7 @@ const binders = {
     });
   },
 
-  selfie() { bindSelfie(); },
+  selfie() { prepareFilter().catch(() => {}); bindSelfie(); },
   done() { $('#again').onclick = () => { forceSelfie = true; render('selfie'); }; },
 };
 
@@ -276,16 +278,16 @@ function bindSelfie() {
   file.addEventListener('change', async () => {
     const f = file.files?.[0];
     if (!f) return;
-    up.textContent = 'Préparation de la photo…';
+    up.textContent = 'On ajoute les nœuds et le cadre…';
     try {
-      blob = await shrink(f, 1280, 0.74);
+      try { blob = (await decorate(f)).blob; } catch { blob = await shrink(f, 1280, 0.74); }
       preview.src = URL.createObjectURL(blob);
       preview.hidden = false;
       $('#shot').classList.add('has');
       send.hidden = false;
       pickBtn.textContent = 'Reprendre';
       pickBtn.classList.add('btn-ghost');
-      up.textContent = `${Math.round(blob.size / 1024)} Ko · prête à partir`;
+      up.textContent = 'Photo prête à partir';
     } catch {
       up.textContent = 'Impossible de lire cette photo, réessaie.';
     }

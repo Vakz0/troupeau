@@ -254,7 +254,7 @@ const demo = {
       const names = ['Léa', 'Hugo', 'Inès', 'Tom', 'Jade', 'Nathan', 'Chloé', 'Lucas', 'Manon', 'Théo', 'Camille', 'Louis', 'Zoé', 'Jules', 'Emma', 'Noah', 'Lina', 'Paul', 'Rose', 'Adam', 'Alice', 'Sacha', 'Mila', 'Gabin', 'Anna', 'Malo', 'Nina', 'Éli', 'Lou', 'Yanis', 'Iris', 'Max'];
       if (db.phase !== 'lobby') throw new ApiError('game_started');
       for (let i = 0; i < count && db.players.length < 42; i++) {
-        db.players.push({ id: uid(), secret: uid(), name: names[db.players.length % names.length] + ' 🤖', group_id: null, code: null, joined_at: Date.now() });
+        db.players.push({ id: uid(), secret: uid(), name: names[db.players.length % names.length], group_id: null, code: null, joined_at: Date.now() });
       }
     }),
   },
