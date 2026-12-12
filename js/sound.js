@@ -8,6 +8,9 @@ import { animal } from './animals.js';
 // Sur téléphone (iOS surtout), le son ne peut démarrer que PENDANT le tap.
 // On vérifie donc à l'avance si le mp3 existe, et au tap on « déverrouille »
 // tout de suite la voix et le Web Audio pour que les cris suivants passent.
+// Blanc au début de certains enregistrements : on démarre la lecture à cet instant (secondes).
+const DEBUT = { chien: 0.7, ane: 0.5 };
+
 export class Cry {
   constructor() { this.key = null; this.audio = null; this.hasFile = null; this.playing = false; this.timer = null; this.unlocked = false; this.onchange = () => {}; }
 
@@ -16,6 +19,7 @@ export class Cry {
     this.stop();
     this.key = key;
     this.hasFile = null;
+    this.offset = DEBUT[key] || 0;
     this.audio = new Audio();
     this.audio.preload = 'auto';
     this.audio.addEventListener('ended', () => this.#next(900));
@@ -29,7 +33,7 @@ export class Cry {
         const url = `sounds/${key}.${ext}`;
         if (await exists(url)) {
           if (this.key !== key) return;
-          this.audio.src = url;
+          this.audio.src = this.offset ? `${url}#t=${this.offset}` : url;
           this.audio.load();
           this.hasFile = true;
           return;
@@ -82,8 +86,10 @@ export class Cry {
   #once() {
     if (!this.playing) return;
     if (this.hasFile !== false && this.audio) {
-      try { this.audio.currentTime = 0; } catch { /* pas encore chargé */ }
-      this.audio.play().catch(() => { this.hasFile = false; this.#fallback(); });
+      try { this.audio.currentTime = this.offset; } catch { /* pas encore chargé */ }
+      this.audio.play()
+        .then(() => { if (this.audio.currentTime < this.offset - 0.05) this.audio.currentTime = this.offset; })
+        .catch(() => { this.hasFile = false; this.#fallback(); });
       return;
     }
     this.#fallback();
