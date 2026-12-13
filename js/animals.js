@@ -14,6 +14,7 @@ export const ANIMALS = {
   singe:      { name: 'le Singe',      slogan: "Les singes les plus farceurs du 7ème", cry: 'Hou hou ! Ha ha ha !',    pitch: 1.5 },
   cheval:     { name: 'le Cheval',     slogan: "Les chevaux les plus fougueux du 7ème", cry: 'Hiiiiii hi hi hi !',      pitch: 1.2 },
   lion:       { name: 'le Lion',       slogan: "Les lions les plus royaux du 7ème", cry: 'Grrraaaouh !',            pitch: 0.5 },
+  zgeg:       { name: 'le Zgeg',       slogan: "Les gros zgeg du 7ème", cry: 'Zgeg ! Zgeg zgeg !',      pitch: 1.0 },
 };
 
 export function animal(key) {
