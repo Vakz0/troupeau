@@ -92,7 +92,6 @@ const screens = {
       <div class="shot" id="shot"><span>votre plus beau<br>selfie de troupeau</span><img id="preview" alt="Aperçu du selfie" hidden></div>
       <p class="caption">preuve ♡</p>
     </div>
-    <p class="hint">Tout le troupeau sur la photo. Une seule personne suffit.</p>
     <label class="btn" for="file" id="pick">Prendre le selfie</label>
     <input type="file" id="file" accept="image/*" capture="user" hidden>
     <button class="btn btn-rose" id="send" hidden>Envoyer la preuve ♡</button>
