@@ -9,7 +9,7 @@ import { animal } from './animals.js';
 // On vérifie donc à l'avance si le mp3 existe, et au tap on « déverrouille »
 // tout de suite la voix et le Web Audio pour que les cris suivants passent.
 // Blanc au début de certains enregistrements : on démarre la lecture à cet instant (secondes).
-const DEBUT = { chien: 0.75, ane: 0.75 };
+const DEBUT = { chien: 0.75, ane: 0.75, lion: 0.35 };
 
 export class Cry {
   constructor() { this.key = null; this.audio = null; this.hasFile = null; this.playing = false; this.timer = null; this.unlocked = false; this.onchange = () => {}; }
@@ -23,13 +23,13 @@ export class Cry {
     this.audio = new Audio();
     this.audio.preload = 'auto';
     this.audio.addEventListener('ended', () => this.#next(250));
-    // On cherche le fichier (mp3 ou m4a, le format des mémos vocaux) avant le tap,
+    // On cherche le fichier (mp3, wav = cris boostés, ou m4a = mémos vocaux) avant le tap,
     // car les téléphones ne préchargent pas toujours.
     const exists = (url) => fetch(url, { method: 'HEAD', cache: 'no-store' })
       .then((r) => r.ok && !(r.headers.get('content-type') || '').includes('html'))
       .catch(() => false);
     (async () => {
-      for (const ext of ['mp3', 'm4a']) {
+      for (const ext of ['mp3', 'wav', 'm4a']) {
         const url = `sounds/${key}.${ext}`;
         if (await exists(url)) {
           if (this.key !== key) return;
