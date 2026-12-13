@@ -236,14 +236,18 @@ async function frame(photo, faces, subtitle) {
   try { await Promise.all([document.fonts.load(`italic 700 ${B}px Fraunces`), document.fonts.load(`${B}px "Gochi Hand"`)]); } catch { /* police de secours */ }
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   const ty = top + ph + bottom * 0.5;
+  // en haut, en grand : la phrase de l'animal (réduite si elle est trop longue)
+  const title = subtitle || 'Troupeau réuni';
+  let ts = Math.round(B * 0.82);
+  const setTitle = () => { ctx.font = `italic 700 ${ts}px Fraunces, Georgia, serif`; };
+  setTitle();
+  while (ts > 12 && ctx.measureText(title).width > W - B * 1.4) { ts -= 1; setTitle(); }
   ctx.fillStyle = COL.cream;
-  ctx.font = `italic 700 ${Math.round(B * 0.82)}px Fraunces, Georgia, serif`;
-  ctx.fillText('Baba & Fefe', W / 2, ty - B * 0.22);
-  const line = subtitle || 'troupeau réuni · 14 décembre 2026';
-  let fs = Math.round(B * 0.5);
-  const setFont = () => { ctx.font = `${fs}px "Gochi Hand", "Comic Sans MS", cursive`; };
-  setFont();
-  while (fs > 10 && ctx.measureText(line).width > W - B * 2.6) { fs -= 1; setFont(); }
+  ctx.fillText(title, W / 2, ty - B * 0.22);
+  // en dessous, en petit : la signature
+  const line = 'Baba & Fefe';
+  const fs = Math.round(B * 0.5);
+  ctx.font = `${fs}px "Gochi Hand", "Comic Sans MS", cursive`;
   ctx.fillStyle = '#F4CDD3';
   ctx.fillText(line, W / 2, ty + B * 0.55);
   const tw = ctx.measureText(line).width;
