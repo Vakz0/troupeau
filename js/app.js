@@ -226,6 +226,7 @@ const binders = {
 
     const form = $('#check'); const input = $('#code');
     input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
+    keepAboveKeyboard(input, form);
     let busy = false;
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
@@ -247,6 +248,35 @@ const binders = {
   selfie() { prepareFilter().catch(() => {}); bindSelfie(); },
   done() { $('#again').onclick = () => { forceSelfie = true; render('selfie'); }; },
 };
+
+// Clavier ouvert : l'iPhone laisse le champ à moitié caché sous la barre du clavier.
+// On fait défiler juste ce qu'il faut pour voir tout le cadre « Taper un code » (champ + Vérifier).
+// visualViewport = la partie de l'écran réellement visible au-dessus du clavier.
+function keepAboveKeyboard(input, box) {
+  const vv = window.visualViewport;
+  const fit = () => {
+    if (document.activeElement !== input || !box.isConnected) return;
+    const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
+    const gap = box.getBoundingClientRect().bottom + 10 - visibleBottom;
+    // défilement direct : un défilement « doux » est souvent annulé pendant que le clavier monte
+    if (gap > 1) window.scrollBy(0, gap);
+  };
+  let t1, t2, t3;
+  input.addEventListener('focus', () => {
+    clearTimeout(t3);
+    document.body.classList.add('typing'); // un peu de place en bas pour pouvoir défiler
+    // le clavier met ~300 ms à monter : on vérifie pendant et après l'animation
+    clearTimeout(t1); clearTimeout(t2);
+    t1 = setTimeout(fit, 320); t2 = setTimeout(fit, 650);
+  });
+  // On retire la place en bas un peu après : sinon, au toucher de « Vérifier » (qui fait perdre
+  // le focus au champ), la page bougerait sous le doigt et le bouton serait raté.
+  input.addEventListener('blur', () => {
+    clearTimeout(t1); clearTimeout(t2);
+    t3 = setTimeout(() => document.body.classList.remove('typing'), 600);
+  });
+  vv?.addEventListener('resize', fit);
+}
 
 function showResult(r) {
   if (r.result === 'same') {

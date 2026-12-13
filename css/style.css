@@ -493,6 +493,9 @@ body:has(dialog[open]) { overflow: hidden; }
 .polaroid.broken { min-height: 200px; display: grid; place-items: center; }
 .polaroid.broken img, .thumb.broken img { display: none; }
 .polaroid.broken::after, .thumb.broken::after { content: 'photo introuvable ♡'; font: 400 19px var(--hand); color: var(--ink-soft); padding: 30px 0; display: block; text-align: center; }
+/* Clavier ouvert sur le champ du code : de la place en bas pour remonter le cadre au-dessus du clavier */
+body.typing .page[data-screen="game"] { padding-bottom: 50vh; }
+
 /* ---------- Petits écrans : tout l'essentiel visible sans défiler ---------- */
 /* Prénom très long sans espace : il passe à la ligne au lieu de sortir de l'écran */
 h1 em { max-width: 100%; overflow-wrap: anywhere; }
