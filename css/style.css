@@ -491,6 +491,70 @@ body:has(dialog[open]) { overflow: hidden; }
 .polaroid.broken { min-height: 200px; display: grid; place-items: center; }
 .polaroid.broken img, .thumb.broken img { display: none; }
 .polaroid.broken::after, .thumb.broken::after { content: 'photo introuvable ♡'; font: 400 19px var(--hand); color: var(--ink-soft); padding: 30px 0; display: block; text-align: center; }
+/* ---------- Petits écrans : tout l'essentiel visible sans défiler ---------- */
+/* Prénom très long sans espace : il passe à la ligne au lieu de sortir de l'écran */
+h1 em { max-width: 100%; overflow-wrap: anywhere; }
+
+/* Le cercle suit la hauteur de l'écran (vh pour les vieux téléphones, dvh = hauteur visible réelle) */
+.hoop-wrap { width: min(64vw, 250px, 34vh); width: min(64vw, 250px, 34dvh); min-width: 120px; margin-top: clamp(30px, 5vh, 44px); }
+.hoop .mystery .stitch, .hoop .mystery svg { width: 42%; height: auto; }
+.hoop .mystery { width: 100%; height: 100%; }
+
+/* Champ du code : 4 caractères toujours entiers, même sur 320 px */
+#code { font-size: clamp(19px, 6vw, 24px); letter-spacing: .22em; padding-inline: 8px; text-indent: .22em; }
+.row .btn { padding-inline: 18px; }
+
+/* Selfie : l'aperçu laisse la place aux boutons « Reprendre » et « Envoyer » */
+.shot { max-height: max(190px, calc(100vh - 400px)); max-height: max(190px, calc(100dvh - 400px)); }
+.shot.has img { max-height: max(190px, calc(100vh - 480px)); max-height: max(190px, calc(100dvh - 480px)); }
+
+/* Écran de fin : la photo laisse voir « Télécharger » */
+.page[data-screen="finished"] .polaroid.big { width: fit-content; max-width: min(88vw, 400px); }
+.page[data-screen="finished"] .polaroid.big img { width: auto; max-width: 100%; max-height: max(220px, calc(100vh - 430px)); max-height: max(220px, calc(100dvh - 430px)); margin: 0 auto; }
+
+@media (max-height: 760px) {
+  .page { padding-top: max(8px, env(safe-area-inset-top)); }
+  .hero { padding: 10px 8px 2px; }
+  .kicker { font-size: 26px; }
+  .hero-bow { margin: 4px auto -6px; }
+  .hero-bow .bow { width: 54px; }
+  h1 { font-size: clamp(32px, 9.5vw, 44px); }
+  .page[data-screen="finished"] h1 { font-size: clamp(36px, 11vw, 52px); margin-top: 4px; }
+  .tag-girls { top: 46px; }
+  .card { margin: 12px 0; padding: 14px 16px; }
+  .rules li { padding: 4px 2px; gap: 10px; }
+  .btn-play { min-height: 56px; font-size: 18px; }
+  .codetag { margin: 14px auto 2px; padding-block: 8px; }
+  .codetag strong { font-size: 30px; }
+  .polaroid { margin: 12px auto 8px; }
+  .big-line { margin: 8px 0 4px; }
+  .counter strong { font-size: 46px; }
+  .btn + .btn, .btn + p, label.btn, input[hidden] + .btn { margin-top: 10px; }
+  /* Accueil : le champ prénom passe avant les règles pour être visible tout de suite */
+  .card:has(#join) { display: flex; flex-direction: column; }
+  .card:has(#join) .form { order: -1; margin-bottom: 8px; }
+}
+@media (max-height: 760px) {
+  .shot.has img { max-height: max(170px, calc(100vh - 410px)); max-height: max(170px, calc(100dvh - 410px)); }
+  .page[data-screen="finished"] .polaroid.big img { max-height: max(200px, calc(100vh - 330px)); max-height: max(200px, calc(100dvh - 330px)); }
+}
+@media (max-height: 620px) {
+  .page[data-screen="game"] .card { margin-top: 8px; }
+  .rules li { font-size: 15px; line-height: 1.35; }
+}
+/* Tout petits écrans (iPhone SE 1re génération, téléphone à l'horizontale) */
+@media (max-height: 520px) {
+  .hero-bow, .tag-girls { display: none; }
+  .kicker { font-size: 22px; }
+  .hero { padding-top: 4px; }
+  .shot { max-height: 170px; }
+  .shot.has img { max-height: 150px; }
+  .counter strong { font-size: 38px; }
+  .page[data-screen="game"] .card { padding: 10px 14px; }
+  .page[data-screen="game"] .form { gap: 6px; }
+  .codetag { margin-top: 10px; }
+}
+
 @media (max-width: 520px) {
   .pinned { padding: 6px 6px 2px; }
   .pinned figcaption small { font-size: 14px; }
