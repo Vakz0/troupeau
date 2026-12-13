@@ -72,7 +72,27 @@ app.addEventListener('click', (e) => {
   box.querySelector('img').src = api.selfieUrl(it.path);
   box.querySelector('figcaption').innerHTML = `troupeau n°${Number(b.dataset.i) + 1} · ${esc(animal(it.animal).name)}`;
   box.querySelector('#lb-dl').href = api.downloadUrl(it.path);
+  prepareShare(api.selfieUrl(it.path));
   box.showModal();
+  box.scrollTop = 0;
+});
+
+// Sur téléphone, « Télécharger » ouvre le menu de partage (→ « Enregistrer l'image » dans
+// les Photos). La photo est chargée dès l'ouverture : le partage doit partir tout de suite au clic.
+const TOUCH = matchMedia('(pointer: coarse)').matches;
+let shareFile = null;
+function prepareShare(url) {
+  shareFile = null;
+  if (!TOUCH || !navigator.canShare) return;
+  fetch(url).then((r) => r.blob()).then((b) => {
+    const f = new File([b], 'selfie-troupeau.jpg', { type: 'image/jpeg' });
+    if (navigator.canShare({ files: [f] })) shareFile = f;
+  }).catch(() => {});
+}
+box.querySelector('#lb-dl').addEventListener('click', (e) => {
+  if (!shareFile) return; // lien de téléchargement classique
+  e.preventDefault();
+  navigator.share({ files: [shareFile] }).catch(() => {});
 });
 box.addEventListener('click', (e) => { if (e.target === box) box.close(); });
 

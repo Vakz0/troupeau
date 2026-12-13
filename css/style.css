@@ -462,9 +462,15 @@ dialog .btn { margin-top: 10px; }
 .pin.tape.sage { background: repeating-linear-gradient(90deg, rgba(126,154,118,.55) 0 8px, rgba(251,244,236,.8) 8px 16px); transform: translateX(-50%) rotate(4deg); }
 .pin.bowpin { top: -30px; }
 .pin.stitchpin { top: -12px; background: #fff; border-radius: 50%; padding: 6px; box-shadow: 0 2px 6px rgba(91,44,39,.25); }
-.lightbox { padding: 16px; background: transparent; box-shadow: none; overflow: visible; }
-.lightbox .polaroid.big { margin: 0 auto 14px; }
-.lightbox .polaroid.big img { max-height: 70vh; object-fit: contain; }
+/* Photo agrandie : tout tient dans l'écran (photo + boutons) ; sinon on défile DANS la fenêtre, pas la page. */
+.lightbox {
+  padding: 12px; background: transparent; box-shadow: none;
+  max-height: 100vh; max-height: 100dvh;
+  overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+}
+body:has(dialog[open]) { overflow: hidden; }
+.lightbox .polaroid.big { margin: 0 auto 12px; width: fit-content; max-width: min(88vw, 400px); }
+.lightbox .polaroid.big img { max-height: calc(100dvh - 190px); max-width: 100%; width: auto; margin: 0 auto; object-fit: contain; }
 .lightbox figcaption { text-align: center; font: 400 22px var(--hand); margin-top: 8px; }
 .lightbox .row { justify-content: center; }
 .lightbox .row .btn { width: auto; margin: 0; }
