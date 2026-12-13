@@ -211,7 +211,9 @@ input:focus { border-color: var(--rose-2); box-shadow: 0 0 0 4px rgba(217, 140, 
 .hoop .emoji { font-size: clamp(76px, 26vw, 112px); line-height: 1; filter: drop-shadow(0 4px 0 rgba(91,44,39,.12)); }
 .hoop .mystery { display: grid; place-items: center; opacity: .85; }
 .hoop.singing .mystery { animation: sing .5s ease-in-out infinite alternate; }
-.hoop.waiting .emoji { font: 700 italic 96px var(--serif); color: var(--rose-2); animation: bob 1.8s ease-in-out infinite; }
+/* « ? » en italique : sa pointe dépasse de sa boîte et Safari (iPhone) la coupait à cause de l'ombre.
+   La marge intérieure garde tout le caractère dans la boîte ; la taille suit celle du cercle. */
+.hoop.waiting .emoji { font: 700 italic 96px/1.1 var(--serif); font-size: min(96px, 24vw, 13vh); font-size: min(96px, 24vw, 13dvh); padding: .04em .3em .08em .2em; color: var(--rose-2); animation: bob 1.8s ease-in-out infinite; }
 .hoop.singing .emoji { animation: sing .5s ease-in-out infinite alternate; }
 .hoop.done { box-shadow: 0 0 0 10px var(--wood), 0 0 0 12px #C49A64, 0 0 0 22px rgba(126,154,118,.25), inset 0 6px 18px rgba(91,44,39,.12); }
 .hoop-bow { position: absolute; left: 50%; top: -34px; transform: translateX(-50%) rotate(-4deg); }

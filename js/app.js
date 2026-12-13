@@ -38,12 +38,11 @@ const screens = {
     <section class="card paper">
       <ol class="rules">
         <li>${stitch('heart', 20)}<span>Ton téléphone te donne un <b>animal secret</b> et son cri.</span></li>
-        <li>${stitch('star', 20)}<span>Fais-le crier, imite-le, tends l'oreille : retrouve celles et ceux qui ont le même.</span></li>
         <li>${bow(0, 26, 'stitch')}<span>Tape le <b>code</b> de quelqu'un pour vérifier. Troupeau au complet = <b>selfie de preuve</b> !</span></li>
       </ol>
       <form id="join" class="form" autocomplete="off">
         <label for="name">Ton prénom</label>
-        <input id="name" name="name" maxlength="24" required placeholder="ex. Léa" autocomplete="given-name" enterkeyhint="go">
+        <input id="name" name="name" maxlength="24" required placeholder="ex. Baba" autocomplete="given-name" enterkeyhint="go">
         <button class="btn" type="submit">Entrer dans l'étable</button>
         <p class="err" id="err" role="alert"></p>
       </form>
