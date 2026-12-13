@@ -9,7 +9,7 @@ import { animal } from './animals.js';
 // On vérifie donc à l'avance si le mp3 existe, et au tap on « déverrouille »
 // tout de suite la voix et le Web Audio pour que les cris suivants passent.
 // Blanc au début de certains enregistrements : on démarre la lecture à cet instant (secondes).
-const DEBUT = { chien: 0.7, ane: 0.5 };
+const DEBUT = { chien: 0.75, ane: 0.75 };
 
 export class Cry {
   constructor() { this.key = null; this.audio = null; this.hasFile = null; this.playing = false; this.timer = null; this.unlocked = false; this.onchange = () => {}; }
@@ -22,7 +22,7 @@ export class Cry {
     this.offset = DEBUT[key] || 0;
     this.audio = new Audio();
     this.audio.preload = 'auto';
-    this.audio.addEventListener('ended', () => this.#next(900));
+    this.audio.addEventListener('ended', () => this.#next(250));
     // On cherche le fichier (mp3 ou m4a, le format des mémos vocaux) avant le tap,
     // car les téléphones ne préchargent pas toujours.
     const exists = (url) => fetch(url, { method: 'HEAD', cache: 'no-store' })
@@ -107,7 +107,7 @@ export class Cry {
       const fr = speechSynthesis.getVoices().find((v) => v.lang?.startsWith('fr'));
       if (fr) u.voice = fr;
       let done = false;
-      u.onend = () => { if (!done) { done = true; this.#next(1100); } };
+      u.onend = () => { if (!done) { done = true; this.#next(300); } };
       u.onerror = () => { if (!done) { done = true; this.#beeps(); } };
       // Annuler juste avant de parler fait parfois sauter la phrase (Chrome Android) : seulement si besoin.
       if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
@@ -136,6 +136,6 @@ export class Cry {
         o.connect(g).connect(this.ctx.destination); o.start(t); o.stop(t + 0.21);
       });
     } catch { /* pas de son possible */ }
-    this.#next(1600);
+    this.#next(1100);
   }
 }
