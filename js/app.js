@@ -141,6 +141,7 @@ let forceSelfie = false;
 
 function render(name) {
   if (screen === 'game' && name !== 'game') cry.stop();
+  document.body.classList.remove('typing');
   screen = name;
   app.dataset.screen = name;
   app.innerHTML = screens[name]();
@@ -251,31 +252,38 @@ const binders = {
 
 // Clavier ouvert : l'iPhone laisse le champ à moitié caché sous la barre du clavier.
 // On fait défiler juste ce qu'il faut pour voir tout le cadre « Taper un code » (champ + Vérifier).
-// visualViewport = la partie de l'écran réellement visible au-dessus du clavier.
-function keepAboveKeyboard(input, box) {
+// L'effet suit l'état RÉEL du clavier (visualViewport = partie de l'écran visible au-dessus du clavier) :
+//  - actif seulement si le champ du code a le focus ET que le clavier est vraiment ouvert ;
+//  - dès que le clavier se ferme (ou qu'on change d'écran), la page revient exactement en place.
+// Une seule surveillance pour toute la page, pas une par affichage de l'écran de jeu.
+const kb = { input: null, box: null, full: window.visualViewport?.height || 0, timers: [] };
+
+function syncKeyboard() {
   const vv = window.visualViewport;
-  const fit = () => {
-    if (document.activeElement !== input || !box.isConnected) return;
-    const visibleBottom = vv ? vv.offsetTop + vv.height : window.innerHeight;
-    const gap = box.getBoundingClientRect().bottom + 10 - visibleBottom;
-    // défilement direct : un défilement « doux » est souvent annulé pendant que le clavier monte
-    if (gap > 1) window.scrollBy(0, gap);
-  };
-  let t1, t2, t3;
-  input.addEventListener('focus', () => {
-    clearTimeout(t3);
+  if (!vv) return;
+  const focused = !!kb.input?.isConnected && document.activeElement === kb.input;
+  if (!focused) kb.full = vv.height; // clavier fermé : hauteur de référence (suit aussi la rotation)
+  const open = focused && vv.height < kb.full - 150; // la barre d'adresse fait < 150 px, un clavier bien plus
+  if (open) {
     document.body.classList.add('typing'); // un peu de place en bas pour pouvoir défiler
-    // le clavier met ~300 ms à monter : on vérifie pendant et après l'animation
-    clearTimeout(t1); clearTimeout(t2);
-    t1 = setTimeout(fit, 320); t2 = setTimeout(fit, 650);
-  });
-  // On retire la place en bas un peu après : sinon, au toucher de « Vérifier » (qui fait perdre
-  // le focus au champ), la page bougerait sous le doigt et le bouton serait raté.
-  input.addEventListener('blur', () => {
-    clearTimeout(t1); clearTimeout(t2);
-    t3 = setTimeout(() => document.body.classList.remove('typing'), 600);
-  });
-  vv?.addEventListener('resize', fit);
+    const gap = kb.box.getBoundingClientRect().bottom + 10 - (vv.offsetTop + vv.height);
+    if (gap > 1) window.scrollBy(0, gap); // direct : un défilement « doux » est annulé pendant l'animation du clavier
+  } else if (document.body.classList.contains('typing')) {
+    document.body.classList.remove('typing');
+    window.scrollTo(0, 0); // l'écran de jeu tient sans défiler : retour à l'affichage classique
+  }
+}
+window.visualViewport?.addEventListener('resize', syncKeyboard);
+
+function keepAboveKeyboard(input, box) {
+  kb.input = input; kb.box = box;
+  const later = () => { kb.timers.forEach(clearTimeout); kb.timers = [350, 700].map((ms) => setTimeout(syncKeyboard, ms)); };
+  // Le clavier met ~300 ms à s'ouvrir ou se fermer : on revérifie après l'animation,
+  // au cas où le téléphone n'aurait pas signalé le changement de taille.
+  // Pas de retour en place au moment même où le champ perd le focus : sur Android, toucher « Vérifier »
+  // fait d'abord perdre le focus, et la page bougerait sous le doigt. On attend la fermeture du clavier.
+  input.addEventListener('focus', later);
+  input.addEventListener('blur', later);
 }
 
 function showResult(r) {
