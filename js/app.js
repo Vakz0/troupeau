@@ -74,6 +74,7 @@ const screens = {
     <button class="btn btn-play" id="play" aria-pressed="false">▶&nbsp; Faire crier mon animal</button>
 
     <div class="codetag" aria-label="Mon code"><span class="hole"></span><small>mon code</small><strong>${esc(state.me.code)}</strong></div>
+    <p class="last-one" id="lastone" role="status" ${lastOne() ? '' : 'hidden'}>Plus qu'un·e à trouver ♡</p>
 
     <form id="check" class="card form" autocomplete="off">
       <label for="code">Taper un code</label>
@@ -126,6 +127,12 @@ const screens = {
 /* ------------------------------------------------------------------ */
 /*  Rendu + mises à jour sans tout redessiner                          */
 /* ------------------------------------------------------------------ */
+// Il ne reste qu'un membre du troupeau à relier (personne n'a encore tapé son code ni le sien)
+function lastOne() {
+  const g = state?.me?.group;
+  return !!g && !g.complete && Array.isArray(g.linked) && g.linked.length > 0 && g.size - g.linked.length === 1;
+}
+
 function pick() {
   if (!me || !state) return 'home';
   if (!state.me) return state.phase === 'lobby' ? 'home' : 'late';
@@ -155,6 +162,7 @@ function render(name) {
 function update() {
   if (!state) return;
   if (screen === 'lobby') { const c = $('#count'); if (c) c.textContent = state.players; }
+  if (screen === 'game') { const l = $('#lastone'); if (l) l.hidden = !lastOne(); }
   if (screen === 'done') {
     const g = state.me.group;
     $('#by').textContent = g.selfie_by;

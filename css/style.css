@@ -235,6 +235,8 @@ input:focus { border-color: var(--rose-2); box-shadow: 0 0 0 4px rgba(217, 140, 
 .topline { display: flex; justify-content: space-between; align-items: center; padding-top: 8px; }
 
 /* ---------- Étiquette cadeau du code ---------- */
+.last-one { margin: 10px auto 0; width: fit-content; padding: 6px 16px; border-radius: 999px; background: var(--rose-pale); color: var(--rose); font: 400 22px var(--hand); text-align: center; animation: pop .4s cubic-bezier(.2,.9,.3,1.4); }
+.last-one[hidden] { display: none; }
 .codetag {
   position: relative;
   width: 210px;
