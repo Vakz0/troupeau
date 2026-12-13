@@ -199,6 +199,7 @@ const demo = {
   admin: {
     state: demoAdmin(() => {}),
     start: demoAdmin((db) => {
+      if (db.phase !== 'lobby') throw new ApiError('already_started');
       const n = db.players.length;
       if (n < 2) throw new ApiError('not_enough_players');
       db.finds = []; db.groups = [];
@@ -284,6 +285,7 @@ export const ERRORS = {
   name_required: 'Il nous faut ton prénom ♡',
   full: 'Le troupeau est complet !',
   bad_pin: 'Code admin incorrect.',
+  already_started: 'La partie est déjà lancée (par l\'autre orga ?). Rien n\'a été relancé.',
   not_enough_players: 'Il faut au moins 2 joueur·ses.',
   network: 'Connexion capricieuse… on réessaie.',
 };

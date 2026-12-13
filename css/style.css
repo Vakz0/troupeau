@@ -360,6 +360,8 @@ input:focus { border-color: var(--rose-2); box-shadow: 0 0 0 4px rgba(217, 140, 
 .chips { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
 .chips li { display: flex; align-items: center; gap: 6px; padding: 6px 6px 6px 12px; background: var(--cream); border-radius: 999px; font-weight: 800; box-shadow: var(--shadow); }
 .chips .muted { padding: 6px 12px; color: var(--ink-soft); }
+.chips li.dup { outline: 2px dashed #9B2C2C; outline-offset: 2px; }
+.dup-warn { margin: 0 0 10px; padding: 10px 14px; border-radius: 12px; background: #FBE3DC; color: #9B2C2C; font-weight: 700; font-size: .92rem; }
 .chips .x { width: 26px; height: 26px; border-radius: 50%; border: 0; background: var(--blush); color: var(--brick); font-weight: 800; cursor: pointer; }
 dialog { border: 0; padding: 14px; background: #fff; border-radius: 6px; max-width: 92vw; box-shadow: var(--shadow); }
 dialog img { display: block; max-width: 86vw; max-height: 78vh; }

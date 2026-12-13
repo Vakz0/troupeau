@@ -192,8 +192,11 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) { po
 const binders = {
   home() {
     const form = $('#join'); const err = $('#err');
+    let busy = false;
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if (busy || identity.get()) return; // double tap / Entrée répétée : un seul joueur créé
+      busy = true;
       const btn = form.querySelector('button');
       btn.disabled = true; err.textContent = '';
       try {
@@ -203,7 +206,7 @@ const binders = {
       } catch (e) {
         err.textContent = errorText(e);
         btn.disabled = false;
-      }
+      } finally { busy = false; }
     });
   },
 
@@ -224,11 +227,13 @@ const binders = {
 
     const form = $('#check'); const input = $('#code');
     input.addEventListener('input', () => { input.value = input.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4); });
+    let busy = false;
     form.addEventListener('submit', async (ev) => {
       ev.preventDefault();
+      if (busy) return;
       const code = input.value.trim();
       if (code.length < 4) { input.focus(); input.classList.add('shake'); setTimeout(() => input.classList.remove('shake'), 400); return; }
-      const btn = form.querySelector('button'); btn.disabled = true;
+      const btn = form.querySelector('button'); btn.disabled = true; busy = true;
       try {
         const r = await api.check(me.id, me.secret, code);
         showResult(r);
@@ -236,7 +241,7 @@ const binders = {
         if (r.result === 'same') poll();
       } catch (e) {
         stamp('oops', 'Réseau ?', errorText(e));
-      } finally { btn.disabled = false; }
+      } finally { btn.disabled = false; busy = false; }
     });
   },
 

@@ -43,6 +43,8 @@ function view(d) {
   const groupOf = Object.fromEntries(d.groups.map((g) => [g.id, g]));
   const photos = d.groups.filter((g) => g.selfie_path);
   const done = d.groups.filter((g) => g.complete).length;
+  const seen = new Set(); const dups = new Set();
+  d.players.forEach((p) => { const k = p.name.trim().toLowerCase(); if (seen.has(k)) dups.add(k); seen.add(k); });
   return `
     <header class="admin-top">
       <div><p class="kicker">espace orgas ${DEMO ? '· <b>mode démo</b> (code 1234)' : ''}</p><h1>Le <em>poste</em> du berger</h1></div>
@@ -102,8 +104,9 @@ function view(d) {
 
     <section>
       <h2 class="section-title">Joueur·ses</h2>
+      ${dups.size ? `<p class="dup-warn">⚠ Prénoms en double : souvent la même personne inscrite deux fois (double tap, 2e téléphone, navigation privée). Retire le doublon <b>avant</b> de lancer, sinon son troupeau ne pourra jamais être complet.</p>` : ''}
       <ul class="chips">${d.players.map((p) => `
-        <li>${esc(p.name)}${groupOf[p.group_id] ? ` <small class="muted">· ${esc(animal(groupOf[p.group_id].animal).name)}</small>` : ''}
+        <li class="${dups.has(p.name.trim().toLowerCase()) ? 'dup' : ''}">${esc(p.name)}${groupOf[p.group_id] ? ` <small class="muted">· ${esc(animal(groupOf[p.group_id].animal).name)}</small>` : ''}
           <button class="x" data-kick="${p.id}" aria-label="Retirer ${esc(p.name)}">×</button></li>`).join('') || '<li class="muted">personne encore…</li>'}
       </ul>
     </section>`;
@@ -125,19 +128,32 @@ async function refresh(fromLogin = false) {
   timer = setTimeout(refresh, document.hidden ? 10000 : 3000);
 }
 
+// Une seule action à la fois : un double tap sur « Lancer » relancerait le tirage
+// (nouveaux animaux et codes pour tout le monde en pleine partie).
+let busy = false;
 async function act(fn) {
+  if (busy) return;
+  busy = true;
+  app.querySelectorAll('.actions button, [data-kick]').forEach((b) => { b.disabled = true; });
   try {
     data = await fn();
     last = '';
-    await refresh();
   } catch (e) { alert(errorText(e)); }
+  finally { busy = false; last = ''; await refresh(); }
 }
 
 app.addEventListener('click', (e) => {
   const t = e.target.closest('button');
-  if (!t) return;
+  if (!t || busy) return;
   if (t.dataset.act === 'start') {
-    if (confirm(`Lancer la partie avec ${data.players_count} joueur·ses ?\n${planText(data.plan)}\n\nPlus personne ne pourra rejoindre après.`)) act(() => api.admin.start(pin));
+    if (confirm(`Lancer la partie avec ${data.players_count} joueur·ses ?\n${planText(data.plan)}\n\nPlus personne ne pourra rejoindre après.`)) {
+      act(async () => {
+        // L'autre orga a peut-être déjà lancé depuis son téléphone : on revérifie juste avant.
+        const fresh = await api.admin.state(pin);
+        if (fresh.phase !== 'lobby') throw Object.assign(new Error(), { code: 'already_started' });
+        return api.admin.start(pin);
+      });
+    }
   } else if (t.dataset.act === 'finish') {
     if (confirm("Terminer la partie ? Les joueur·ses verront l'écran de fin et leur photo.")) act(() => api.admin.finish(pin));
   } else if (t.dataset.act === 'relaunch') {
