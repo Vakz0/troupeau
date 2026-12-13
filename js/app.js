@@ -39,7 +39,7 @@ const screens = {
       <ol class="rules">
         <li>${stitch('heart', 20)}<span>Ton téléphone te donne un <b>animal secret</b> et son cri.</span></li>
         <li>${stitch('star', 20)}<span>Fais-le crier, imite-le, tends l'oreille : retrouve celles et ceux qui ont le même.</span></li>
-        <li>${stitch('bow', 22)}<span>Tape le <b>code</b> de quelqu'un pour vérifier. Troupeau au complet = <b>selfie de preuve</b> !</span></li>
+        <li>${bow(0, 26, 'stitch')}<span>Tape le <b>code</b> de quelqu'un pour vérifier. Troupeau au complet = <b>selfie de preuve</b> !</span></li>
       </ol>
       <form id="join" class="form" autocomplete="off">
         <label for="name">Ton prénom</label>

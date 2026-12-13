@@ -1,6 +1,7 @@
 // Filtre « coquette de Noël » appliqué au selfie avant l'envoi :
 //  - un nœud rose sur chaque tête détectée (détection de visages MediaPipe, dans le téléphone) ;
-//  - un cadre de Noël tout autour (bandeau rouge à flocons, guirlande, nœuds, signature).
+//  - un cadre de Noël au format story de téléphone (1080×1920) : bordure sucre d'orge,
+//    polaroid penché, guirlande, ruban avec la phrase de l'animal.
 // Si la détection n'a pas pu se charger (réseau), on garde au moins le cadre.
 
 const MP = 'https://unpkg.com/@mediapipe/tasks-vision@0.10.14';
@@ -23,9 +24,22 @@ function loadBowImage() {
 }
 let bowImg = null;
 
+// Guirlande du haut (img/guirlande.png, fond transparent).
+let garlandImgP = null;
+function loadGarlandImage() {
+  garlandImgP ||= new Promise((res) => {
+    const i = new Image();
+    i.onload = () => res(i); i.onerror = () => { garlandImgP = null; res(null); };
+    i.src = new URL('../img/guirlande.png', import.meta.url).href;
+  });
+  return garlandImgP;
+}
+let garlandImg = null;
+
 // À appeler en avance (écran de jeu) : la bibliothèque pèse quelques Mo.
 export function prepareFilter() {
   loadBowImage().then((i) => { bowImg = i; });
+  loadGarlandImage().then((i) => { garlandImg = i; });
   if (!detectorP) {
     detectorP = (async () => {
       const { FilesetResolver, FaceDetector } = await import(`${MP}/vision_bundle.mjs`);
@@ -217,74 +231,200 @@ function garland(ctx, x0, x1, y, sag, thick) {
   }
 }
 
+// Format story de téléphone (9:16) : l'image se garde telle quelle en fond d'écran / story.
+const OUT_W = 1080, OUT_H = 1920;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+// Cadrage de la photo : du portrait 3:4 au paysage léger 5:4, centré sur les visages
+// (ils restent dans le tiers haut, pour laisser la place aux nœuds).
+function cropFor(pw, ph, faces) {
+  const a = clamp(pw / ph, 0.75, 1.25);
+  let cw = pw, ch = ph;
+  if (pw / ph > a) cw = ph * a; else ch = pw / a;
+  let cx = pw / 2, cy = ph / 2, top = 0.5;
+  if (faces.length) {
+    const x0 = Math.min(...faces.map((f) => f.x)), x1 = Math.max(...faces.map((f) => f.x + f.w));
+    const y0 = Math.min(...faces.map((f) => f.y)), y1 = Math.max(...faces.map((f) => f.y + f.h));
+    cx = (x0 + x1) / 2; cy = (y0 + y1) / 2; top = 0.42;
+  }
+  return { sx: clamp(cx - cw / 2, 0, pw - cw), sy: clamp(cy - ch * top, 0, ph - ch), cw, ch };
+}
+
+// Bordure sucre d'orge (rayures en biais) + champ rouge à bords arrondis.
+function candyBorder(ctx, W, H, t, r) {
+  ctx.fillStyle = COL.cream; ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.strokeStyle = COL.brickDk; ctx.lineWidth = t * 0.6;
+  for (let x = -H; x < W; x += t * 1.25) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x + H, H); ctx.stroke(); }
+  ctx.restore();
+  ctx.fillStyle = COL.brick; roundRect(ctx, t, t, W - 2 * t, H - 2 * t, r); ctx.fill();
+  ctx.strokeStyle = COL.gold; ctx.lineWidth = 3;
+  roundRect(ctx, t + 12, t + 12, W - 2 * t - 24, H - 2 * t - 24, r - 10); ctx.stroke();
+}
+
+// Étincelle à 4 branches (accent doré).
+function sparkle(ctx, x, y, r, color = COL.gold) {
+  ctx.save(); ctx.translate(x, y); ctx.fillStyle = color; ctx.beginPath();
+  for (let i = 0; i < 4; i++) {
+    ctx.rotate(Math.PI / 2);
+    ctx.moveTo(0, 0); ctx.quadraticCurveTo(r * 0.12, -r * 0.12, 0, -r); ctx.quadraticCurveTo(-r * 0.12, -r * 0.12, 0, 0);
+  }
+  ctx.fill(); ctx.restore();
+}
+
+// Morceau de washi tape rose (bords dentelés).
+function tape(ctx, x, y, w, h, angle) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  ctx.beginPath();
+  const n = 6;
+  ctx.moveTo(-w / 2, -h / 2); ctx.lineTo(w / 2, -h / 2);
+  for (let i = 0; i <= n; i++) ctx.lineTo(w / 2 + (i % 2 ? -6 : 0), -h / 2 + (h * i) / n);
+  ctx.lineTo(-w / 2, h / 2);
+  for (let i = n; i >= 0; i--) ctx.lineTo(-w / 2 + (i % 2 ? 6 : 0), -h / 2 + (h * i) / n);
+  ctx.closePath();
+  ctx.fillStyle = 'rgba(242,170,188,.82)'; ctx.fill();
+  ctx.clip();
+  ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.lineWidth = 7;
+  for (let s = -w; s < w; s += 22) { ctx.beginPath(); ctx.moveTo(s, -h); ctx.lineTo(s + h * 2, h); ctx.stroke(); }
+  ctx.restore();
+}
+
+// Ruban (banderole) avec la phrase de l'animal, sur 1 ou 2 lignes.
+function ribbon(ctx, cx, cy, bw, bh, text, small = '') {
+  const tw = bw * 0.14, drop = bh * 0.28, notch = tw * 0.4;
+  const L = cx - bw / 2, R = cx + bw / 2, T = cy - bh / 2;
+  ctx.save();
+  ctx.shadowColor = 'rgba(50,12,8,.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+  // queues (derrière)
+  ctx.fillStyle = COL.rose;
+  for (const s of [-1, 1]) {
+    const x0 = s < 0 ? L + tw * 0.55 : R - tw * 0.55, x1 = x0 + s * tw * 1.5;
+    ctx.beginPath();
+    ctx.moveTo(x0, T + drop); ctx.lineTo(x1, T + drop); ctx.lineTo(x1 - s * notch, T + drop + bh / 2);
+    ctx.lineTo(x1, T + drop + bh); ctx.lineTo(x0, T + drop + bh); ctx.closePath(); ctx.fill();
+  }
+  ctx.shadowColor = 'transparent';
+  // plis
+  ctx.fillStyle = '#7E2F40';
+  for (const s of [-1, 1]) {
+    const x = s < 0 ? L : R;
+    ctx.beginPath(); ctx.moveTo(x, T + bh); ctx.lineTo(x - s * tw * 0.55, T + bh); ctx.lineTo(x - s * tw * 0.55, T + bh + drop); ctx.closePath(); ctx.fill();
+  }
+  // bande principale
+  ctx.shadowColor = 'rgba(50,12,8,.35)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 8;
+  ctx.fillStyle = COL.cream; ctx.fillRect(L, T, bw, bh);
+  ctx.restore();
+  ctx.setLineDash([16, 11]); ctx.strokeStyle = COL.rose; ctx.lineWidth = 3;
+  ctx.strokeRect(L + 12, T + 12, bw - 24, bh - 24); ctx.setLineDash([]);
+
+  // texte : titre en italique + petite signature manuscrite en dessous
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  let size = 46;
+  for (; size > 20; size--) { ctx.font = `italic 700 ${size}px Fraunces, Georgia, serif`; if (ctx.measureText(text).width <= bw - 90) break; }
+  ctx.fillStyle = COL.brick;
+  ctx.fillText(text, cx, small ? cy - 14 : cy);
+  if (small) {
+    ctx.font = '28px "Gochi Hand", "Comic Sans MS", cursive';
+    ctx.fillStyle = COL.rose;
+    ctx.fillText(small, cx, cy + 28);
+  }
+}
+
 async function frame(photo, faces, subtitle) {
-  const pw = photo.width, ph = photo.height;
-  const B = Math.round(Math.min(pw, ph) * 0.085);
-  const top = Math.round(B * 1.5), bottom = Math.round(B * 2.1);
-  const W = pw + 2 * B, H = ph + top + bottom;
+  const W = OUT_W, H = OUT_H, pw = photo.width, ph = photo.height;
   const c = document.createElement('canvas'); c.width = W; c.height = H;
   const ctx = c.getContext('2d');
+  try { await Promise.all([document.fonts.load('italic 700 60px Fraunces'), document.fonts.load('60px "Gochi Hand"'), document.fonts.load('800 30px Nunito')]); } catch { /* police de secours */ }
 
-  // fond rouge brique + flocons
-  ctx.fillStyle = COL.brick; ctx.fillRect(0, 0, W, H);
+  // fond : bordure sucre d'orge, champ rouge, grain risographie, flocons
+  const T = 30;
+  candyBorder(ctx, W, H, T, 46);
   const r = rand(42);
-  const textZone = { x0: W * 0.12, x1: W * 0.88, y0: top + ph + B * 0.25, y1: H - B * 0.2 };
-  for (let i = 0; i < 260; i++) {
+  ctx.save(); roundRect(ctx, T, T, W - 2 * T, H - 2 * T, 46); ctx.clip();
+  for (let i = 0; i < 2600; i++) {
+    ctx.fillStyle = r() < 0.5 ? 'rgba(120,30,18,.18)' : 'rgba(255,220,200,.08)';
+    ctx.fillRect(r() * W, r() * H, 2 + r() * 2, 2 + r() * 2);
+  }
+  for (let i = 0; i < 150; i++) {
     const x = r() * W, y = r() * H;
-    const inPhoto = x > B * 0.6 && x < W - B * 0.6 && y > top * 0.75 && y < top + ph + B * 0.4;
-    const inText = x > textZone.x0 && x < textZone.x1 && y > textZone.y0 && y < textZone.y1;
-    if (inPhoto || inText) continue;
-    if (r() < 0.45) flake(ctx, x, y, B * (0.12 + r() * 0.14));
-    else { ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(x, y, B * (0.03 + r() * 0.04), 0, Math.PI * 2); ctx.fill(); }
+    if (r() < 0.45) flake(ctx, x, y, 9 + r() * 12);
+    else { ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.beginPath(); ctx.arc(x, y, 2.5 + r() * 3, 0, Math.PI * 2); ctx.fill(); }
+  }
+  for (let i = 0; i < 14; i++) sparkle(ctx, 60 + r() * (W - 120), 60 + r() * (H - 120), 12 + r() * 14);
+  ctx.restore();
+
+  // mise en page : ruban tout en bas, polaroid centré entre la guirlande et le ruban
+  const crop = cropFor(pw, ph, faces);
+  const M = 90, pad = 24, lip = 112;
+  const cardW = W - 2 * M, winW = cardW - 2 * pad, winH = Math.round(winW * crop.ch / crop.cw);
+  const cardH = winH + pad + lip;
+  const bh = 128;
+  const ry = H - T - 40 - bh / 2;
+  const zoneTop = 236, zoneBot = ry - bh / 2 - 34;
+  const cardY = Math.round(zoneTop + Math.max(0, (zoneBot - zoneTop - cardH) / 2));
+  const cardX = M;
+
+  // le polaroid, légèrement penché
+  ctx.save();
+  ctx.translate(cardX + cardW / 2, cardY + cardH / 2); ctx.rotate(-0.018); ctx.translate(-cardW / 2, -cardH / 2);
+  ctx.save();
+  ctx.shadowColor = 'rgba(40,8,4,.5)'; ctx.shadowBlur = 36; ctx.shadowOffsetY = 16;
+  ctx.fillStyle = COL.cream; roundRect(ctx, 0, 0, cardW, cardH, 10); ctx.fill();
+  ctx.restore();
+  ctx.save(); roundRect(ctx, pad, pad, winW, winH, 6); ctx.clip();
+  ctx.drawImage(photo, crop.sx, crop.sy, crop.cw, crop.ch, pad, pad, winW, winH);
+  ctx.restore();
+  ctx.strokeStyle = 'rgba(60,25,20,.12)'; ctx.lineWidth = 2; roundRect(ctx, pad, pad, winW, winH, 6); ctx.stroke();
+
+  // nœuds sur les têtes (coordonnées ramenées au cadrage)
+  const k = winW / crop.cw;
+  const map = (p) => ({ x: (p.x - crop.sx) * k, y: (p.y - crop.sy) * k });
+  for (const f of faces) {
+    const fx = (f.x + f.w / 2 - crop.sx) * k, fy = (f.y + f.h / 2 - crop.sy) * k;
+    if (fx < 0 || fx > winW || fy < 0 || fy > winH) continue;
+    bowOnHead(ctx, { ...f, w: f.w * k, eyeR: map(f.eyeR), eyeL: map(f.eyeL) }, pad, pad);
   }
 
-  // passe-partout crème + point de couture
-  const pad = Math.round(B * 0.22);
-  ctx.fillStyle = COL.cream; roundRect(ctx, B - pad, top - pad, pw + 2 * pad, ph + 2 * pad, pad * 1.2); ctx.fill();
-  ctx.setLineDash([B * 0.16, B * 0.12]); ctx.strokeStyle = COL.rose; ctx.lineWidth = Math.max(1.5, B * 0.045);
-  roundRect(ctx, B - pad * 0.5, top - pad * 0.5, pw + pad, ph + pad, pad * 0.8); ctx.stroke(); ctx.setLineDash([]);
+  // bas du polaroid : la phrase de l'animal, écrite à la main
+  ctx.textBaseline = 'middle'; ctx.textAlign = 'center'; ctx.fillStyle = COL.rose;
+  const slogan = subtitle || 'Troupeau réuni';
+  let fs = 58;
+  const hand = (n) => `${n}px "Gochi Hand", "Comic Sans MS", cursive`;
+  for (; fs > 30; fs--) { ctx.font = hand(fs); if (ctx.measureText(slogan).width <= winW - 110) break; }
+  const ly = pad + winH + lip / 2 + 2;
+  ctx.fillText(slogan, cardW / 2, ly);
+  const sw = ctx.measureText(slogan).width;
+  sparkle(ctx, cardW / 2 - sw / 2 - 30, ly - 4, 15, COL.gold);
+  sparkle(ctx, cardW / 2 + sw / 2 + 30, ly - 4, 15, COL.gold);
+  tape(ctx, 34, cardH - 26, 170, 50, 0.72);
+  tape(ctx, cardW - 34, cardH - 26, 170, 50, -0.72);
+  ctx.restore();
 
-  // la photo
-  ctx.save(); roundRect(ctx, B, top, pw, ph, pad * 0.5); ctx.clip(); ctx.drawImage(photo, B, top); ctx.restore();
+  // guirlande par-dessus le haut du polaroid
+  const gw = W * 0.96;
+  if (garlandImg) {
+    const gh = gw * garlandImg.height / garlandImg.width;
+    ctx.save();
+    ctx.shadowColor = 'rgba(50,12,8,.45)'; ctx.shadowBlur = 16; ctx.shadowOffsetY = 8;
+    ctx.drawImage(garlandImg, (W - gw) / 2, 22, gw, gh);
+    ctx.restore();
+  } else {
+    garland(ctx, 70, W - 70, 70, 80, 32);
+    drawBow(ctx, 80, 90, 170, -0.22);
+    drawBow(ctx, W - 80, 90, 170, 0.22);
+  }
 
-  // nœuds sur les têtes (ils peuvent déborder sur le cadre, c'est voulu)
-  for (const f of faces) bowOnHead(ctx, f, B, top);
-
-  // guirlande en haut + gros nœuds dans les coins
-  garland(ctx, B * 0.9, W - B * 0.9, top * 0.32, top * 0.28, B * 0.34);
-  drawBow(ctx, B * 0.95, top * 0.36, B * 1.9, -0.22);
-  drawBow(ctx, W - B * 0.95, top * 0.36, B * 1.9, 0.22);
-
-  // signature en bas
-  try { await Promise.all([document.fonts.load(`italic 700 ${B}px Fraunces`), document.fonts.load(`${B}px "Gochi Hand"`)]); } catch { /* police de secours */ }
-  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  const ty = top + ph + bottom * 0.5;
-  // en haut, en grand : la phrase de l'animal (réduite si elle est trop longue)
-  const title = subtitle || 'Troupeau réuni';
-  let ts = Math.round(B * 0.82);
-  const setTitle = () => { ctx.font = `italic 700 ${ts}px Fraunces, Georgia, serif`; };
-  setTitle();
-  while (ts > 12 && ctx.measureText(title).width > W - B * 1.4) { ts -= 1; setTitle(); }
-  ctx.fillStyle = COL.cream;
-  ctx.fillText(title, W / 2, ty - B * 0.22);
-  // en dessous, en petit : la signature
-  const line = 'Baba & Fefe';
-  const fs = Math.round(B * 0.5);
-  ctx.font = `${fs}px "Gochi Hand", "Comic Sans MS", cursive`;
-  ctx.fillStyle = '#F4CDD3';
-  ctx.fillText(line, W / 2, ty + B * 0.55);
-  const tw = ctx.measureText(line).width;
-  flake(ctx, W / 2 - tw / 2 - B * 0.45, ty + B * 0.55, B * 0.2);
-  flake(ctx, W / 2 + tw / 2 + B * 0.45, ty + B * 0.55, B * 0.2);
+  // tout en bas : ruban « Calendrier de l'Avent », signé discrètement
+  ribbon(ctx, W / 2, ry, W * 0.72, bh, 'Calendrier de l’Avent  14 déc', 'Baba & Fefe ♡');
   return c;
 }
 
 // ---------- Entrée ----------
 
 // Photo brute → JPEG décoré. faces = nombre de nœuds posés (pour le message).
-export async function decorate(blob, { max = 1280, quality = 0.86, wait = 12000, subtitle = '' } = {}) {
+export async function decorate(blob, { max = 1280, quality = 0.85, wait = 12000, subtitle = '' } = {}) {
   const img = await loadImage(blob);
-  bowImg = await withTimeout(loadBowImage(), 4000).catch(() => null);
+  [bowImg, garlandImg] = await withTimeout(Promise.all([loadBowImage(), loadGarlandImage()]), 4000).catch(() => [bowImg, garlandImg]);
   const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
   const photo = document.createElement('canvas');
   photo.width = Math.round(img.naturalWidth * scale); photo.height = Math.round(img.naturalHeight * scale);

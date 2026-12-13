@@ -1,0 +1,27 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Simulation galerie</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;1,9..144,500;1,9..144,700&family=Dancing+Script:wght@600&family=Gochi+Hand&family=Nunito:wght@500;800&display=swap">
+<style>body{font:16px system-ui;padding:30px;text-align:center;background:#F6E0D2;color:#5B2C27}</style></head>
+<body><p id="msg">On pose les nœuds et le cadre sur les 3 photos…</p>
+<script type="module">
+// Simulation locale (jamais publiée) : passe les photos dans le filtre et remplit la galerie de démo.
+import { decorate } from '../js/filtre.js';
+const photos = [['photo2.webp', 'chat'], ['photo3.webp', 'mouton'], ['photo4.webp', 'canard']];
+const { ANIMALS } = await import('../js/animals.js').catch(() => ({}));
+const toDataURL = (b) => new Promise((r) => { const f = new FileReader(); f.onload = () => r(f.result); f.readAsDataURL(b); });
+const db = { phase: 'finished', round: 1, players: [], groups: [], finds: [], images: {} };
+let i = 0;
+for (const [file, animal] of photos) {
+  const src = await (await fetch(file)).blob();
+  const slogan = ANIMALS?.[animal]?.slogan || '';
+  const { blob, faces } = await decorate(src, { subtitle: slogan });
+  const path = `simu${i}/selfie.jpg`;
+  db.images[path] = await toDataURL(blob);
+  db.groups.push({ id: 'simu' + i, animal, size: 3, complete_at: Date.now() + i, rank: i + 1, points: 0, selfie_path: path, selfie_by: 'simu', selfie_at: Date.now() + i });
+  document.getElementById('msg').textContent += ` ${file} : ${faces} nœud(s).`;
+  i++;
+}
+localStorage.setItem('troupeau-demo-db', JSON.stringify(db));
+window.done = true;
+location.href = '../galerie.html?demo';
+</script></body></html>
