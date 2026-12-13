@@ -510,7 +510,9 @@ h1 em { max-width: 100%; overflow-wrap: anywhere; }
 .row .btn { padding-inline: 18px; }
 
 /* Selfie : l'aperçu laisse la place aux boutons « Reprendre » et « Envoyer » */
-.shot { max-height: max(190px, calc(100vh - 400px)); max-height: max(190px, calc(100dvh - 400px)); }
+/* width: 100% obligatoire : sinon, quand la hauteur est limitée, Safari rétrécit aussi la largeur
+   (pour garder le 4/5) et le cadre gris se retrouve étroit et collé à gauche dans le polaroid. */
+.shot { width: 100%; max-height: max(190px, calc(100vh - 400px)); max-height: max(190px, calc(100dvh - 400px)); }
 .shot.has img { max-height: max(190px, calc(100vh - 480px)); max-height: max(190px, calc(100dvh - 480px)); }
 
 /* Écran de fin : la photo laisse voir « Télécharger » */
