@@ -436,3 +436,6 @@ export async function decorate(blob, { max = 1280, quality = 0.85, wait = 12000,
   const jpeg = await new Promise((res) => out.toBlob(res, 'image/jpeg', quality));
   return { blob: jpeg, faces: faces.length };
 }
+
+// Briques du cadre, réutilisées par la composition de toute la galerie (montage.js).
+export { COL, rand, flake, roundRect, candyBorder, sparkle, tape, ribbon, loadGarlandImage };

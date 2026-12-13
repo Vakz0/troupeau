@@ -414,6 +414,8 @@ dialog .btn { margin-top: 10px; }
 /* ---------- Galerie du zoo du 7e ---------- */
 .gallery-hero h1 { font-size: clamp(42px, 8vw, 76px); }
 .gallery-count { text-align: center; font: 400 22px var(--hand); color: var(--rose); margin: 0 0 10px; }
+.gallery-all { text-align: center; margin: -2px 0 18px; }
+.gallery-all .btn { width: auto; display: inline-flex; padding-inline: 22px; }
 .gallery-wait { max-width: 460px; margin-inline: auto; }
 .board {
   position: relative;

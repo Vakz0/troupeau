@@ -1,6 +1,7 @@
 import { api } from './api.js';
 import { animal } from './animals.js';
 import { bow, bowPattern, stitch, snow } from './deco.js';
+import { buildMontage } from './montage.js';
 
 document.body.style.setProperty('--bows', bowPattern());
 snow(document.querySelector('.snow'), 14);
@@ -41,6 +42,7 @@ function view(data) {
   }
   return `${header}
     <p class="gallery-count">${data.items.length} troupeau${data.items.length > 1 ? 'x' : ''} immortalisé${data.items.length > 1 ? 's' : ''}</p>
+    <p class="gallery-all"><button class="btn small" id="all">Toute la galerie en une image ✿</button></p>
     <section class="board">
       ${data.items.map((it, i) => {
         const a = animal(it.animal);
@@ -69,23 +71,46 @@ app.addEventListener('click', (e) => {
   const b = e.target.closest('.photo');
   if (!b || b.classList.contains('broken')) return;
   const it = items[Number(b.dataset.i)];
-  box.querySelector('img').src = api.selfieUrl(it.path);
-  box.querySelector('figcaption').innerHTML = `troupeau n°${Number(b.dataset.i) + 1} · ${esc(animal(it.animal).name)}`;
-  box.querySelector('#lb-dl').href = api.downloadUrl(it.path);
-  prepareShare(api.selfieUrl(it.path));
+  openBox(api.selfieUrl(it.path), `troupeau n°${Number(b.dataset.i) + 1} · ${esc(animal(it.animal).name)}`, api.downloadUrl(it.path), 'selfie-troupeau.jpg');
+});
+
+function openBox(src, caption, href, filename) {
+  box.querySelector('img').src = src;
+  box.querySelector('figcaption').innerHTML = caption;
+  const dl = box.querySelector('#lb-dl');
+  dl.href = href; dl.download = filename;
+  prepareShare(src, filename);
   box.showModal();
   box.scrollTop = 0;
+}
+
+// « Toute la galerie en une image » : on compose l'image puis on l'ouvre en grand avec Télécharger.
+let montageUrl = '';
+app.addEventListener('click', async (e) => {
+  const btn = e.target.closest('#all');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true; const label = btn.textContent; btn.textContent = 'On assemble les photos…';
+  try {
+    const blob = await buildMontage(items.map((it, i) => ({ src: api.selfieUrl(it.path), label: `n°${i + 1} · ${animal(it.animal).name}` })));
+    if (montageUrl) URL.revokeObjectURL(montageUrl);
+    montageUrl = URL.createObjectURL(blob);
+    openBox(montageUrl, 'toute la galerie ♡', montageUrl, 'galerie-troupeau.jpg');
+  } catch {
+    alert('Impossible d\'assembler les photos pour le moment, réessaie dans un instant.');
+  } finally {
+    btn.disabled = false; btn.textContent = label;
+  }
 });
 
 // Sur téléphone, « Télécharger » ouvre le menu de partage (→ « Enregistrer l'image » dans
 // les Photos). La photo est chargée dès l'ouverture : le partage doit partir tout de suite au clic.
 const TOUCH = matchMedia('(pointer: coarse)').matches;
 let shareFile = null;
-function prepareShare(url) {
+function prepareShare(url, name) {
   shareFile = null;
   if (!TOUCH || !navigator.canShare) return;
   fetch(url).then((r) => r.blob()).then((b) => {
-    const f = new File([b], 'selfie-troupeau.jpg', { type: 'image/jpeg' });
+    const f = new File([b], name, { type: 'image/jpeg' });
     if (navigator.canShare({ files: [f] })) shareFile = f;
   }).catch(() => {});
 }
