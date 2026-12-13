@@ -10,8 +10,22 @@ const COL = { brick: '#B5452F', brickDk: '#8E3322', cream: '#FBF4EC', rose: '#B9
 
 let detectorP = null;
 
+// Image du nœud (img/noeud.png, fond transparent). Si elle ne charge pas, on dessine un nœud.
+const BOW_KNOT = { x: 0.49, y: 0.375 }; // position du nœud central dans l'image
+let bowImgP = null;
+function loadBowImage() {
+  bowImgP ||= new Promise((res) => {
+    const i = new Image();
+    i.onload = () => res(i); i.onerror = () => { bowImgP = null; res(null); };
+    i.src = new URL('../img/noeud.png', import.meta.url).href;
+  });
+  return bowImgP;
+}
+let bowImg = null;
+
 // À appeler en avance (écran de jeu) : la bibliothèque pèse quelques Mo.
 export function prepareFilter() {
+  loadBowImage().then((i) => { bowImg = i; });
   if (!detectorP) {
     detectorP = (async () => {
       const { FilesetResolver, FaceDetector } = await import(`${MP}/vision_bundle.mjs`);
@@ -82,6 +96,15 @@ async function findFaces(photo) {
 
 // Nœud de satin rose pâle (comme le filtre « coquette »), centré sur le nœud, largeur ≈ w.
 function drawBow(ctx, x, y, w, angle) {
+  if (bowImg) {
+    const h = w * bowImg.height / bowImg.width;
+    ctx.save();
+    ctx.translate(x, y); ctx.rotate(angle);
+    ctx.shadowColor = 'rgba(70,35,35,.22)'; ctx.shadowBlur = w * 0.06; ctx.shadowOffsetY = w * 0.02;
+    ctx.drawImage(bowImg, -w * BOW_KNOT.x, -h * BOW_KNOT.y, w, h);
+    ctx.restore();
+    return;
+  }
   const s = w / 100;
   ctx.save();
   ctx.translate(x, y); ctx.rotate(angle); ctx.scale(s, s);
@@ -261,6 +284,7 @@ async function frame(photo, faces, subtitle) {
 // Photo brute → JPEG décoré. faces = nombre de nœuds posés (pour le message).
 export async function decorate(blob, { max = 1280, quality = 0.86, wait = 12000, subtitle = '' } = {}) {
   const img = await loadImage(blob);
+  bowImg = await withTimeout(loadBowImage(), 4000).catch(() => null);
   const scale = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
   const photo = document.createElement('canvas');
   photo.width = Math.round(img.naturalWidth * scale); photo.height = Math.round(img.naturalHeight * scale);
