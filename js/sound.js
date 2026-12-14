@@ -12,7 +12,7 @@ import { animal } from './animals.js';
 const DEBUT = { chien: 0.75, ane: 0.75, lion: 0.35 };
 
 export class Cry {
-  constructor() { this.key = null; this.audio = null; this.hasFile = null; this.playing = false; this.timer = null; this.unlocked = false; this.onchange = () => {}; }
+  constructor() { this.key = null; this.audio = null; this.hasFile = null; this.playing = false; this.timer = null; this.waiting = false; this.blocked = false; this.unlocked = false; this.onchange = () => {}; }
 
   load(key) {
     if (this.key === key) return;
@@ -55,6 +55,7 @@ export class Cry {
 
   stop() {
     this.playing = false;
+    this.waiting = false; this.blocked = false;
     clearTimeout(this.timer);
     if (this.audio) { this.audio.pause(); try { this.audio.currentTime = 0; } catch { /* pas encore chargé */ } }
     if ('speechSynthesis' in window) speechSynthesis.cancel();
@@ -81,15 +82,44 @@ export class Cry {
     this.unlocked = true;
   }
 
-  #next(delay) { if (this.playing) this.timer = setTimeout(() => this.#once(), delay); }
+  #next(delay) {
+    if (!this.playing) return;
+    this.waiting = true;
+    this.timer = setTimeout(() => { this.waiting = false; this.#once(); }, delay);
+  }
+
+  // À appeler pendant un toucher (ex. « Vérifier ») : le téléphone autorisera ensuite ce son
+  // à démarrer tout seul, même sans nouveau toucher (fin de partie du troupeau trouvée par un autre).
+  prime() {
+    this.#unlock();
+    const a = this.audio;
+    if (this.playing || !this.hasFile || !a || !a.paused) return;
+    a.muted = true;
+    a.play().then(() => { if (!this.playing) { a.pause(); try { a.currentTime = this.offset; } catch { /* */ } } })
+      .catch(() => {}).finally(() => { a.muted = false; });
+  }
+
+  // Relance la boucle si elle s'est arrêtée toute seule (son bloqué faute de toucher,
+  // appel, appareil photo, verrouillage…). Appelé régulièrement et à chaque toucher.
+  kick() {
+    if (!this.playing) return;
+    if (this.blocked) { this.blocked = false; this.#unlock(); this.#once(); return; }
+    if (this.hasFile && this.audio?.paused && !this.waiting) this.#once();
+  }
 
   #once() {
     if (!this.playing) return;
+    // Fichier pas encore trouvé (page tout juste ouverte) : on patiente un peu
+    if (this.hasFile === null) { this.#next(200); return; }
     if (this.hasFile !== false && this.audio) {
       try { this.audio.currentTime = this.offset; } catch { /* pas encore chargé */ }
       this.audio.play()
         .then(() => { if (this.audio.currentTime < this.offset - 0.05) this.audio.currentTime = this.offset; })
-        .catch(() => { this.hasFile = false; this.#fallback(); });
+        .catch((e) => {
+          // Bloqué faute de toucher : kick() réessaie (à chaque rafraîchissement et au prochain toucher), sans passer à la voix
+          if (e?.name === 'NotAllowedError') { this.blocked = true; return; }
+          this.hasFile = false; this.#fallback();
+        });
       return;
     }
     this.#fallback();

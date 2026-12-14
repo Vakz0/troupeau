@@ -18,6 +18,17 @@ let failures = 0;
 let wakeLock = null;
 
 const $ = (sel) => app.querySelector(sel);
+
+// Troupeau réuni : son cri tourne en boucle sur le téléphone de chaque membre
+// jusqu'à la fin de la partie, sans bouton pour l'arrêter.
+const celebrating = () => state?.phase === 'playing' && !!state?.me?.group?.complete;
+function syncCelebration() {
+  if (!celebrating()) return;
+  cry.load(state.me.group.animal);
+  if (!cry.playing) cry.start(); else cry.kick();
+}
+// Le téléphone bloque un son lancé sans toucher : le premier toucher le relance.
+document.addEventListener('pointerdown', () => { if (celebrating()) cry.kick(); }, true);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -147,7 +158,7 @@ function pick() {
 let forceSelfie = false;
 
 function render(name) {
-  if (screen === 'game' && name !== 'game') cry.stop();
+  if (name !== 'game' && !celebrating()) cry.stop();
   document.body.classList.remove('typing');
   screen = name;
   app.dataset.screen = name;
@@ -156,7 +167,7 @@ function render(name) {
   window.scrollTo(0, 0);
   binders[name]?.();
   update();
-  if (name === 'game' || name === 'selfie') keepAwake(); else releaseAwake();
+  if (name === 'game' || name === 'selfie' || name === 'done') keepAwake(); else releaseAwake();
 }
 
 function update() {
@@ -177,6 +188,7 @@ function apply(s) {
   // Le troupeau vient d'être complété par quelqu'un d'autre : petite fête
   if (prev?.me?.group && !prev.me.group.complete && s.me?.group?.complete) { confetti(); buzz([60, 40, 120]); }
   if (next !== screen) render(next); else update();
+  if (celebrating()) syncCelebration(); else if (screen !== 'game' && cry.playing) cry.stop();
 }
 
 async function poll() {
@@ -192,7 +204,7 @@ async function poll() {
   const base = screen === 'home' ? 6000 : 2500;
   pollTimer = setTimeout(poll, document.hidden ? 10000 : Math.min(base + failures * 1500, 10000));
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); if (wakeLock === 'want') keepAwake(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { poll(); if (wakeLock === 'want') keepAwake(); if (celebrating()) cry.kick(); } });
 
 /* ------------------------------------------------------------------ */
 /*  Interactions                                                       */
@@ -243,6 +255,7 @@ const binders = {
       const code = input.value.trim();
       if (code.length < 4) { input.focus(); input.classList.add('shake'); setTimeout(() => input.classList.remove('shake'), 400); return; }
       const btn = form.querySelector('button'); btn.disabled = true; busy = true;
+      cry.prime(); // si ce code complète le troupeau, le cri pourra démarrer tout seul
       try {
         const r = await api.check(me.id, me.secret, code);
         showResult(r);
