@@ -203,7 +203,8 @@ const demo = {
       const n = db.players.length;
       if (n < 2) throw new ApiError('not_enough_players');
       db.finds = []; db.groups = [];
-      const animals = shuffle(Object.keys(ANIMALS));
+      // Le zgeg est toujours dans la partie : 1er troupeau = un groupe de 4 s'il y en a (voir groupSizes)
+      const animals = ['zgeg', ...shuffle(Object.keys(ANIMALS).filter((k) => k !== 'zgeg'))];
       const slots = [];
       groupSizes(n).forEach((size, i) => {
         const g = { id: uid(), animal: animals[i % animals.length], size, complete_at: null, rank: null, points: 0, selfie_path: null, selfie_by: null };
